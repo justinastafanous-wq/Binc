@@ -1,0 +1,1337 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>The Binc — Menu Trainer (Quiz • Speed • Scenarios • Flashcards)</title>
+  <style>
+    :root{
+      --bg:#0f0f12;
+      --panel:#17171d;
+      --text:#f5f5f7;
+      --muted:#b8b8c2;
+      --accent:#800020; /* burgundy */
+      --accent2:#3aa0ff; /* blue note */
+      --good:#2ecc71;
+      --bad:#ff5a5f;
+      --line:#2a2a33;
+      --btn:#22222a;
+      --chip:#1c1c24;
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0;
+      font-family:-apple-system,system-ui,Segoe UI,Roboto,Helvetica,Arial,sans-serif;
+      background: radial-gradient(900px 600px at 12% 0%, rgba(128,0,32,.26), transparent 60%),
+                  radial-gradient(900px 600px at 95% 30%, rgba(58,160,255,.12), transparent 55%),
+                  var(--bg);
+      color:var(--text);
+    }
+    .wrap{max-width:980px;margin:0 auto;padding:16px}
+    header{
+      display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;
+      margin-bottom:12px
+    }
+    h1{font-size:18px;margin:0;letter-spacing:.2px}
+    .pill{
+      border:1px solid var(--line);
+      background:rgba(255,255,255,.03);
+      padding:8px 10px;border-radius:999px;
+      color:var(--muted);font-size:12px
+    }
+    .tabs{
+      display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 12px
+    }
+    .tab{
+      padding:10px 12px;border-radius:12px;
+      border:1px solid var(--line);
+      background:rgba(255,255,255,.03);
+      color:var(--text);
+      cursor:pointer;font-size:13px
+    }
+    .tab.active{border-color:rgba(128,0,32,.7);background:rgba(128,0,32,.18)}
+    .grid{display:grid;grid-template-columns: 1.35fr .85fr; gap:12px}
+    @media (max-width:900px){ .grid{grid-template-columns:1fr} }
+    .panel{
+      background: linear-gradient(180deg, rgba(255,255,255,.04), rgba(255,255,255,.02));
+      border:1px solid var(--line);
+      border-radius:16px;
+      padding:14px;
+      box-shadow: 0 10px 30px rgba(0,0,0,.35);
+    }
+    .meta{
+      display:flex;gap:10px;flex-wrap:wrap;align-items:center;
+      margin:2px 0 10px;
+      color:var(--muted);font-size:12px
+    }
+    .tag{
+      display:inline-block;padding:4px 8px;border-radius:999px;border:1px solid var(--line);
+      background:rgba(255,255,255,.02);
+      color:var(--muted);font-size:11px
+    }
+    .bar{
+      height:8px;border-radius:999px;background:#111118;border:1px solid var(--line);overflow:hidden;margin:10px 0 12px;
+    }
+    .bar > div{height:100%;background:var(--accent);width:0%}
+    .q{font-size:18px;line-height:1.25;margin:10px 0 6px}
+    .sub{color:var(--muted);font-size:12px;margin:0 0 8px}
+    .choices{display:grid;gap:10px;margin:12px 0}
+    button.choice{
+      text-align:left;background:var(--btn);border:1px solid var(--line);
+      color:var(--text);padding:12px;border-radius:12px;cursor:pointer;
+      transition: transform .04s ease, border-color .15s ease, background .15s ease;
+      font-size:14px
+    }
+    button.choice:hover{border-color: rgba(128,0,32,.8)}
+    button.choice:active{transform:scale(.99)}
+    button.choice[disabled]{opacity:.88;cursor:default}
+    .choice.good{border-color: rgba(46,204,113,.9); background: rgba(46,204,113,.14)}
+    .choice.bad{border-color: rgba(255,90,95,.9); background: rgba(255,90,95,.12)}
+    .controls{display:flex;gap:10px;justify-content:space-between;align-items:center;margin-top:10px;flex-wrap:wrap}
+    .btn{
+      background:transparent;border:1px solid var(--line);color:var(--text);
+      padding:10px 12px;border-radius:12px;cursor:pointer;font-size:13px
+    }
+    .btn.primary{background: rgba(128,0,32,.25); border-color: rgba(128,0,32,.6)}
+    .btn.blue{background: rgba(58,160,255,.16); border-color: rgba(58,160,255,.4)}
+    .btn:disabled{opacity:.5;cursor:default}
+    .explain{
+      margin-top:10px;padding:12px;border-radius:12px;border:1px solid var(--line);
+      background:rgba(255,255,255,.03);color:var(--muted);font-size:13px;display:none;
+    }
+    .explain b{color:var(--text)}
+    .tiny{font-size:11px;color:var(--muted)}
+    .stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+    .card{
+      border:1px solid var(--line);border-radius:14px;padding:12px;background:rgba(255,255,255,.03)
+    }
+    .num{font-size:18px;font-weight:800}
+    .lab{font-size:11px;color:var(--muted)}
+    .divider{height:1px;background:var(--line);margin:12px 0}
+    .chips{display:flex;gap:8px;flex-wrap:wrap}
+    .chip{
+      padding:8px 10px;border-radius:999px;border:1px solid var(--line);background:var(--chip);
+      font-size:12px;color:var(--text);cursor:pointer;user-select:none
+    }
+    .chip.on{border-color:rgba(128,0,32,.75);background:rgba(128,0,32,.18)}
+    .list{display:grid;gap:8px;margin-top:8px}
+    .row2{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+    .kbd{font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px; padding:2px 6px; border:1px solid var(--line); border-radius:8px; background:#13131a; color:var(--muted)}
+    .flash{
+      border:1px solid var(--line);border-radius:16px;padding:14px;background:rgba(255,255,255,.03);
+      min-height:170px;display:flex;flex-direction:column;justify-content:space-between
+    }
+    .flash .front{font-size:18px;font-weight:800}
+    .flash .back{color:var(--muted);margin-top:10px;display:none}
+    .flash.show .back{display:block}
+    .flash .hint{color:var(--muted);font-size:12px;margin-top:6px}
+    .scenario{
+      border:1px solid var(--line);border-radius:14px;padding:12px;background:rgba(255,255,255,.03)
+    }
+    .scenario b{color:var(--text)}
+    .blueNote{color:var(--accent2);font-weight:700}
+  </style>
+</head>
+
+<body>
+<div class="wrap">
+  <header>
+    <h1>The Binc — Menu Trainer</h1>
+    <div class="pill" id="topPill">Loaded: Full Bank • Missed-repeat ON</div>
+  </header>
+
+  <div class="tabs">
+    <button class="tab active" data-tab="quiz">Quiz</button>
+    <button class="tab" data-tab="speed">Speed Round</button>
+    <button class="tab" data-tab="scenarios">Service Scenarios</button>
+    <button class="tab" data-tab="flash">Flashcards</button>
+    <button class="tab" data-tab="deck">Build Deck</button>
+  </div>
+
+  <div class="grid">
+    <!-- MAIN -->
+    <div class="panel">
+      <!-- QUIZ -->
+      <div id="view-quiz">
+        <div class="meta">
+          <span id="counter">Question 1 / 50</span>
+          <span class="tag" id="tag">cocktails</span>
+          <span class="tag" id="typeTag">MCQ</span>
+          <span class="tag" id="sayTag">Say it out loud</span>
+        </div>
+        <div class="bar"><div id="progress"></div></div>
+        <div class="q" id="question">Loading…</div>
+        <div class="sub" id="promptHint"></div>
+        <div class="choices" id="choices"></div>
+        <div class="explain" id="explain"></div>
+        <div class="controls">
+          <div style="display:flex;gap:10px;flex-wrap:wrap">
+            <button class="btn" id="restartBtn">Restart</button>
+            <button class="btn blue" id="swapModeBtn">Swap Mix</button>
+            <button class="btn" id="revealBtn">Reveal</button>
+            <button class="btn primary" id="nextBtn" disabled>Next</button>
+          </div>
+          <div class="tiny" id="scoreLine">Score: 0 correct</div>
+        </div>
+        <div class="tiny" style="margin-top:10px">
+          Tip: <span class="blueNote">Missed questions repeat</span> until you clear them. Reveal counts as wrong (honest reps).
+        </div>
+      </div>
+
+      <!-- SPEED -->
+      <div id="view-speed" style="display:none">
+        <div class="meta">
+          <span class="tag">Timed</span>
+          <span class="tag">Auto-advance</span>
+          <span class="tag">No Reveal</span>
+        </div>
+        <div class="bar"><div id="speedBar"></div></div>
+        <div class="q" id="speedQ">Speed round ready.</div>
+        <div class="sub" id="speedSub">30 seconds by default. Answer fast, don’t overthink.</div>
+        <div class="choices" id="speedChoices"></div>
+        <div class="controls">
+          <div style="display:flex;gap:10px;flex-wrap:wrap">
+            <button class="btn" id="speedStartBtn">Start</button>
+            <button class="btn" id="speedStopBtn" disabled>Stop</button>
+            <button class="btn" id="speed30Btn">30s</button>
+            <button class="btn" id="speed60Btn">60s</button>
+            <button class="btn" id="speed90Btn">90s</button>
+          </div>
+          <div class="tiny" id="speedStats">0 answered • 0 correct</div>
+        </div>
+      </div>
+
+      <!-- SCENARIOS -->
+      <div id="view-scenarios" style="display:none">
+        <div class="meta">
+          <span class="tag">Guest language → recommendation</span>
+          <span class="tag">Primary + Backup</span>
+          <span class="tag">One-liner script</span>
+        </div>
+
+        <div class="scenario" id="scenarioBox"></div>
+
+        <div class="divider"></div>
+        <div class="sub">Pick the BEST primary recommendation:</div>
+        <div class="choices" id="scenarioChoices"></div>
+
+        <div class="explain" id="scenarioExplain"></div>
+
+        <div class="controls">
+          <div style="display:flex;gap:10px;flex-wrap:wrap">
+            <button class="btn" id="scenarioNewBtn">New Scenario</button>
+            <button class="btn" id="scenarioRevealBtn">Reveal</button>
+          </div>
+          <div class="tiny" id="scenarioScore">0 correct • 0 wrong</div>
+        </div>
+
+        <div class="tiny" style="margin-top:10px">
+          Bonus move in person: after you recommend, ask <b>one</b> question: “More spirit-forward, or more refreshing?”
+        </div>
+      </div>
+
+      <!-- FLASHCARDS -->
+      <div id="view-flash" style="display:none">
+        <div class="meta">
+          <span class="tag">Tap to flip</span>
+          <span class="tag">Pronunciations included</span>
+          <span class="tag">Ingredients + Terms</span>
+        </div>
+        <div class="flash" id="flashCard">
+          <div>
+            <div class="front" id="flashFront">Loading…</div>
+            <div class="hint" id="flashHint"></div>
+            <div class="back" id="flashBack"></div>
+          </div>
+          <div class="row2">
+            <button class="btn" id="flashPrev">Prev</button>
+            <button class="btn primary" id="flashFlip">Flip</button>
+            <button class="btn" id="flashNext">Next</button>
+          </div>
+        </div>
+        <div class="controls" style="margin-top:10px">
+          <div style="display:flex;gap:10px;flex-wrap:wrap">
+            <button class="btn" id="flashShuffle">Shuffle</button>
+            <button class="btn" id="flashOnlyCocktailIngs">Only Cocktail Ingredients</button>
+            <button class="btn" id="flashOnlyTerms">Only Terms</button>
+          </div>
+          <div class="tiny" id="flashCount">0 / 0</div>
+        </div>
+      </div>
+
+      <!-- DECK -->
+      <div id="view-deck" style="display:none">
+        <div class="meta">
+          <span class="tag">Customize what you drill</span>
+          <span class="tag">Saves locally</span>
+        </div>
+
+        <div class="sub">Toggle sections:</div>
+        <div class="chips" id="deckChips"></div>
+
+        <div class="divider"></div>
+
+        <div class="sub">Difficulty knobs:</div>
+        <div class="chips">
+          <div class="chip on" data-knob="missedRepeat" id="knobMissed">Missed-repeat</div>
+          <div class="chip on" data-knob="sayOutLoud" id="knobSay">Say-it-out-loud prompts</div>
+          <div class="chip" data-knob="hardMode" id="knobHard">Hard mode (less obvious)</div>
+        </div>
+
+        <div class="divider"></div>
+
+        <div class="row2">
+          <button class="btn primary" id="applyDeck">Apply & Restart Quiz</button>
+          <button class="btn" id="resetDeck">Reset Defaults</button>
+        </div>
+
+        <div class="tiny" style="margin-top:10px">
+          If the menu changes, you can edit the data arrays in this file (search: <span class="kbd">COCKTAILS_HOUSE</span>).
+        </div>
+      </div>
+    </div>
+
+    <!-- SIDE -->
+    <div class="panel">
+      <div class="stats">
+        <div class="card"><div class="num" id="statCorrect">0</div><div class="lab">Correct</div></div>
+        <div class="card"><div class="num" id="statWrong">0</div><div class="lab">Wrong</div></div>
+        <div class="card"><div class="num" id="statPct">0%</div><div class="lab">Accuracy</div></div>
+      </div>
+
+      <div class="card" style="margin-top:10px">
+        <div style="font-weight:800;margin-bottom:6px">Second-round suggestions (scripts)</div>
+        <div class="tiny" id="secondRound">
+          • “Want to keep it light, or go spirit-forward for round two?”<br/>
+          • “If you liked that, I’d steer you to ___ for a drier / smokier / brighter version.”<br/>
+          • “Can I bring a small plate to match your drink? Shishitos or crispy potatoes are perfect with citrusy cocktails.”
+        </div>
+      </div>
+
+      <div class="card" style="margin-top:10px">
+        <div style="font-weight:800;margin-bottom:6px">Fast preference words → what to recommend</div>
+        <div class="tiny">
+          <b>Sweet</b> → fruit, honey, liqueurs (but balance with acid).<br/>
+          <b>Smoky</b> → mezcal, scotch float, smoky amaro; offer “less smoke” option.<br/>
+          <b>Savory</b> → dill/aquavit, tomato, celery/fennel, brine, pepper.<br/>
+          <b>Spicy</b> → jalapeño, fresno chili tincture, tajín, ginger.<br/>
+          <b>Light</b> → spritzy/low ABV/NA, citrus-forward, vermouth/sherry builds.
+        </div>
+      </div>
+
+      <div class="card" style="margin-top:10px">
+        <div style="font-weight:800;margin-bottom:6px">Reminder (barback/server brain)</div>
+        <div class="tiny">
+          Ask what’s prioritized. Stock <b>glass + ice</b>. Fill water. Reset stations. <b>Mise</b> tight = smooth service.
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+/* =========================================================
+   DATA (menu + terms) — built from your screenshots/menu notes
+   ========================================================= */
+const COCKTAILS_HOUSE = [
+  { name:"Black Skies", ing:["black sesame infused vodka","Amaro Montenegro","crème de cassis","loganberry liqueur","black walnut bitters"], vibe:["dark","berry","bitter-sweet","silky"] },
+  { name:"Clean Slate", ing:["fennel infused rye","dill infused aquavite","ginger","celery","lemon"], vibe:["savory","bright","herbal","refreshing"] },
+  { name:"Forever Young", ing:["pine needle infused gin","bergamot liqueur","Genepy liqueur","vermouth bianco","hopped grapefruit bitters"], vibe:["piney","citrus","alpine","aromatic"] },
+  { name:"What a Big Dill", ing:["dill infused aquavite","sotol","fresno chilli infused mezcal tincture","red bell pepper","ginger","cucumber","lime"], vibe:["savory","spicy","green","smoky-ish"] },
+  { name:"Sandy Winds", ing:["bourbon","cognac","Foro Amaro","sambuca","sea buckthorn purée","lemon","scotch whisky float","nutmeg"], vibe:["warm","spiced","citrus","smoky-finish"] },
+  { name:"Number 7", ing:["rosemary & cranberry infused silver rum","aged rum","scotch","Velvet Falernum","Fernet Branca","lemon","orange","maple"], vibe:["spiced","herbal","citrus","maple"] },
+  { name:"Rabbit In The Moon", ing:["Japanese whisky","St Luna Moonshine","Ming River Baijiu","ume plum & persimmon liqueurs","hojicha tea","lime","shochu float"], vibe:["umami","tea","stone fruit","funky"] },
+  { name:"Papa Al Grappa", ing:["vodka","black pepper & rosemary infused grappa","dry vermouth","cornichon pickle brine","red bell pepper"], vibe:["martini-ish","savory","peppery","briny"] },
+  { name:"The Muted Funk", ing:["rye","Jamaican rum","Byrrh","Allspice Dram","Cocchi Dopo Teatro Vermouth Amaro","orange bitters","Angostura bitters"], vibe:["funky","baking spice","orange","amaro"] },
+  { name:"The Crown Smuggler", ing:["banana infused aged cachaça","mezcal","Suze","Lillet Blanc","pamplemousse liqueur"], vibe:["tropical","bitter","smoky","grapefruit"] },
+  { name:"Velvet Shell", ing:["aged rum","grapefruit & thyme infused agricole rhum","amaretto","orgeat","lime","grapefruit","pineapple","hopped grapefruit bitters","mezcal float"], vibe:["lush","tropical","nutty","smoky-top"] },
+];
+
+const COCKTAILS_CLASSICS = [
+  { name:"Evita", ing:["mezcal","cynar","grapefruit","rosemary","lime"], vibe:["smoky","bitter","citrus","herbal"] },
+  { name:"Golden Hour", ing:["turmeric-gin","saffron","lemon","rosemary","kummel liqueur"], vibe:["bright","spiced","herbal","golden"] },
+  { name:"The Oldest Fable", ing:["bourbon","persimmon","Gran Classico bitter","maple","bitters"], vibe:["spirit-forward","autumn","bitter-sweet"] },
+  { name:"Fahrenheit 451", ing:["jalapeño infused tequila","mezcal","passionfruit","amaro rabarbaro","lime","orgeat","tajin"], vibe:["spicy","tropical","smoky","tangy"] },
+  { name:"Grandma's Salty Tomatoes", ing:["sun-dried tomato infused gin","aquavit","basil infused dry vermouth","amontillado sherry","tajin"], vibe:["savory","saline","herbal","dry"] },
+  { name:"Moscow Mule", ing:["vodka","lime","Intense Ginger liqueur","ginger beer"], vibe:["bright","gingery","easy"] },
+  { name:"Bee's Knees", ing:["gin","lemon","honey"], vibe:["citrus","honeyed","bright"] },
+  { name:"Infante", ing:["tequila","lemon","orgeat","nutmeg"], vibe:["nutty","citrus","soft spice"] },
+  { name:"Blood and Sand", ing:["scotch whisky","Cherry Heering","sweet vermouth","orange juice"], vibe:["cherry","citrus","soft smoke"] },
+  { name:"Lion's Tail", ing:["bourbon","lemon","allspice","angostura","amaro"], vibe:["spiced","citrus","warm"] },
+  { name:"The Connoisseur", ing:["rye whiskey","Cynar","Campari","dry vermouth","bitters"], vibe:["bitter","spirit-forward","negroni-ish"] },
+  { name:"Chrysanthemum", ing:["dry vermouth","Benedictine","orange bitters"], vibe:["low abv","aromatic","soft sweet"] },
+  { name:"Bamboo", ing:["fino sherry","dry vermouth","bianco vermouth","bitters"], vibe:["low abv","dry","nutty","saline"] },
+];
+
+const MOCKTAILS = [
+  { name:"Toucan", ing:["NA aperitif","pineapple","ginger","lime"], vibe:["tropical","zingy","bright"] },
+  { name:"Grapefruit Collins", ing:["grapefruit","lemon","rosemary"], vibe:["citrus","herbal","refreshing"] },
+  { name:"Amaro Falso", ing:["St. Agrestis amaro spritz"], vibe:["NA","bitter","spritz"] },
+  { name:"Phony Negroni", ing:["St. Agrestis negroni spritz"], vibe:["NA","bitter","negroni-like"] },
+];
+
+const BEER_CIDER = [
+  { name:"Nite Light", type:"beer", note:"(4.3% ABV • Crisp/light)", details:"Night Shift Brewing, Massachusetts" },
+  { name:"Tiny Juicy IPA", type:"beer", note:"(4.2% ABV • Hoppy)", details:"Five Boroughs Brewing Co, Sunset Park, Brooklyn" },
+  { name:"Run Wild IPA", type:"beer", note:"(NA • Hoppy)", details:"Athletic Brewing, Connecticut" },
+  { name:"Chaos Blackberry Gose", type:"beer", note:"(4.4% ABV • Tart)", details:"Alewife, Queens, NY" },
+  { name:"Bone Dry", type:"cider", note:"(6.9% ABV • Dry)", details:"Brooklyn Cider House, Brooklyn, NY" },
+  { name:"Birra Moretti L'Autentica", type:"beer", note:"(4.6% ABV • Crisp/light)", details:"Birra Moretti, Italy" },
+  { name:"Ebb’s Pilsner no2", type:"beer", note:"(4.5% ABV • Crisp/light)", details:"Ebb’s Brewing Co., Brooklyn, NY" },
+  { name:"Peroni Lager", type:"beer", note:"(5.1% ABV • Crisp/light)", details:"Nastro Azzurro, Italy" },
+  { name:"Green City IPA", type:"beer", note:"(7.0% ABV • Hoppy)", details:"Other Half Brewing, Brooklyn, NY" },
+  { name:"Sunnyside Blonde", type:"beer", note:"(4.8% ABV • Crisp/light)", details:"Alewife, Queens, NY" },
+  { name:"Ommegang Hennepin Farmhouse Saison", type:"beer", note:"(7.7% ABV • Spicy/dry)", details:"Brewery Ommegang, Cooperstown, NY" },
+];
+
+const WINES = [
+  { color:"Sparkling", name:'Prosecco & Prosecco Rosé “La Giocosa”', origin:"Italy", year:"", notes:"bright bubbles; citrus + orchard fruit" },
+  { color:"Sparkling", name:'Lambrusco Grasparossa “Bolla Rossa”', origin:"Emilia Romagna, Italy", year:"", notes:"lightly fizzy red; berries; refreshing" },
+  { color:"White", name:'Sauvignon Blanc “Ocean”', origin:"Loire Valley, France", year:"2023", notes:"crisp citrus; grassy/herbal; mineral" },
+  { color:"White", name:'Chardonnay “House of Brown”', origin:"Napa, California", year:"2023", notes:"rounder; stone fruit; oak-leaning" },
+  { color:"White", name:'Pinot Bianco “Meriz”', origin:"Trentino-Alto Adige, Italy", year:"2023", notes:"clean; pear/apple; light body" },
+  { color:"Orange", name:'Qvevri Amber “Kisi”', origin:"Georgia", year:"2020", notes:"textured; tea-like; dried fruit; grip" },
+  { color:"Rosé", name:'Agiorgitiko “Melios”', origin:"Greece", year:"2022", notes:"dry; red berry; crisp finish" },
+  { color:"Red", name:'Cinsault/Viognier “Vice Versa”', origin:"France", year:"2023", notes:"juicy red fruit; floral lift" },
+  { color:"Red", name:'Malbec “Solar del Alma”', origin:"Argentina", year:"2023", notes:"plum/dark fruit; smooth; crowd-pleaser" },
+  { color:"Red", name:'Bourgogne Pinot Noir “Pascerette des Vignes”', origin:"France", year:"2022", notes:"silky cherry; earthy; elegant" },
+];
+
+const FOOD = [
+  { name:"Mixed Nuts", tags:["nuts","veg"] },
+  { name:"Marinated Cerignola Olives", tags:["veg","gluten-free-ish"] },
+  { name:"Shishito Peppers", tags:["veg","garlic","herbs","lemon","can be spicy"] },
+  { name:"Herbed Crispy Potatoes", tags:["veg","Calabrian chili aioli (egg)","spicy"] },
+  { name:"Burrata", tags:["veg","dairy","almonds (nuts)","pickled raisin (sweet/savory)"] },
+  { name:"Duck Liver Paté", tags:["mango","pistachio (nuts)","grilled sourdough (gluten)"] },
+  { name:"Fried Oysters", tags:["shellfish","squid ink","capers","basil aioli (egg)"] },
+  { name:"Speck Wrapped Artichoke Hearts", tags:["pork","ricotta (dairy)","truffle honey (sweet)"] },
+  { name:"Parmesan Crème Brûlée", tags:["dairy","egg","balsamic reduction","sourdough (gluten)"] },
+  { name:"Seared Tuna", tags:["fish"] },
+  { name:"Sriracha Wings", tags:["spicy","soy","sesame","scallions","lime"] },
+  { name:"Cheese Plate", tags:["dairy","nuts","marmalade (sweet)","sourdough (gluten)"] },
+  { name:"Steak Frites", tags:["beef","peppercorn cream (dairy)"] },
+  { name:"Fish and Chips", tags:["fish","batter (gluten)","tartar (egg)"] },
+  { name:"Binc Burger 2.0", tags:["dairy (cheddar)","gochujang aioli (egg)","spicy-sweet","Impossible option"] },
+  { name:"Fried Chicken Sandwich", tags:["dairy (American)","dirty martini aioli (egg)"] },
+  { name:"Wild Mushroom Flatbread", tags:["veg","mozzarella (dairy)","balsamic","gluten"] },
+  { name:"Pesto Flatbread", tags:["sausage","burrata (dairy)","spicy tomato","gluten"] },
+];
+
+const TERMS = [
+  { term:"mise en place (meez ahn plahs)", def:"Everything in its place — prep/setup done before service so service runs clean." },
+  { term:"Cynar (SYE-nar)", def:"Italian amaro with artichoke + herbs; earthy, bittersweet." },
+  { term:"Orgeat (OR-zhah)", def:"Sweet almond syrup (often orange flower); creamy nuttiness." },
+  { term:"Baijiu (BYE-joh)", def:"Strong Chinese grain spirit; aromatic and ‘funky’ depending on style." },
+  { term:"Genepy (JEN-uh-pee)", def:"Alpine herbal liqueur; bright, botanical, gentle bitterness." },
+  { term:"Aquavit/Akvavit (AH-kwa-veet)", def:"Scandinavian spirit flavored with dill/caraway; savory/herbal." },
+  { term:"Falernum (fah-LER-num)", def:"Caribbean liqueur/syrup with lime + spice; warm baking spice." },
+  { term:"Byrrh (BEER)", def:"French aromatized wine aperitif; mild bitter/quinine edge." },
+  { term:"Allspice Dram", def:"Allspice/pimento liqueur; warm baking-spice punch." },
+  { term:"Suze (SOOZ)", def:"Gentian-root aperitif; floral-herbal bitterness." },
+  { term:"Lillet Blanc (LEE-lay)", def:"French aromatized wine; honeyed citrus, light body." },
+  { term:"Pamplemousse (POMPL-moose)", def:"Grapefruit flavor/liqueur." },
+  { term:"Kümmel (KOO-mel)", def:"Caraway/spice liqueur; warming herbal." },
+  { term:"Amontillado", def:"A sherry style: nutty, saline, dry-leaning oxidative notes." },
+  { term:"Amaro Rabarbaro", def:"Rooty amaro (often rhubarb/roots); smoky-bitter, earthy." },
+  { term:"Gose (GOH-zuh)", def:"Tart beer style; often lightly salty; fruity versions common." },
+];
+
+/* =========================================================
+   UTIL
+   ========================================================= */
+const LS_KEY = "binc_trainer_settings_v2";
+const ALL_COCKTAILS = [...COCKTAILS_HOUSE, ...COCKTAILS_CLASSICS, ...MOCKTAILS];
+const ALL_INGREDIENTS = uniq(ALL_COCKTAILS.flatMap(c=>c.ing));
+
+function pickRandom(arr){ return arr[Math.floor(Math.random()*arr.length)]; }
+function shuffle(a){
+  const arr=[...a];
+  for(let i=arr.length-1;i>0;i--){
+    const j=Math.floor(Math.random()*(i+1));
+    [arr[i],arr[j]]=[arr[j],arr[i]];
+  }
+  return arr;
+}
+function uniq(arr){ return [...new Set(arr)]; }
+function clamp(n,min,max){ return Math.max(min,Math.min(max,n)); }
+
+/* =========================================================
+   SETTINGS / DECK
+   ========================================================= */
+const DEFAULT_SETTINGS = {
+  sections:{
+    house:true, classics:true, lowabv:true, na:true,
+    beer:true, wine:true, food:true, allergens:true, terms:true,
+    pronun:true
+  },
+  knobs:{ missedRepeat:true, sayOutLoud:true, hardMode:false }
+};
+
+let settings = loadSettings();
+
+function loadSettings(){
+  try{
+    const raw = localStorage.getItem(LS_KEY);
+    if(!raw) return structuredClone(DEFAULT_SETTINGS);
+    const s = JSON.parse(raw);
+    return {
+      sections:{...DEFAULT_SETTINGS.sections, ...(s.sections||{})},
+      knobs:{...DEFAULT_SETTINGS.knobs, ...(s.knobs||{})},
+    };
+  }catch(e){
+    return structuredClone(DEFAULT_SETTINGS);
+  }
+}
+function saveSettings(){
+  localStorage.setItem(LS_KEY, JSON.stringify(settings));
+}
+
+function structuredClone(obj){ return JSON.parse(JSON.stringify(obj)); }
+
+/* =========================================================
+   QUESTION BANK (Quiz + Speed)
+   ========================================================= */
+function buildBank(){
+  const qs = [];
+
+  const include = {
+    house: settings.sections.house,
+    classics: settings.sections.classics,
+    lowabv: settings.sections.lowabv,
+    na: settings.sections.na,
+    beer: settings.sections.beer,
+    wine: settings.sections.wine,
+    food: settings.sections.food,
+    allergens: settings.sections.allergens,
+    terms: settings.sections.terms,
+  };
+
+  const selectedCocktails = [];
+  if(include.house) selectedCocktails.push(...COCKTAILS_HOUSE);
+  if(include.classics) selectedCocktails.push(...COCKTAILS_CLASSICS.filter(c=>!["Chrysanthemum","Bamboo"].includes(c.name)));
+  if(include.lowabv) selectedCocktails.push(...COCKTAILS_CLASSICS.filter(c=>["Chrysanthemum","Bamboo"].includes(c.name)));
+  if(include.na) selectedCocktails.push(...MOCKTAILS);
+
+  const cocktailNames = selectedCocktails.map(c=>c.name);
+  const ingredientPool = uniq(selectedCocktails.flatMap(c=>c.ing));
+
+  // Helper: create choices with distractors
+  function makeChoices(correct, pool, n=4){
+    const rest = shuffle(pool.filter(x=>x!==correct)).slice(0,n-1);
+    return shuffle([correct, ...rest]);
+  }
+
+  // 1) Cocktail -> ingredient
+  if(selectedCocktails.length){
+    shuffle(selectedCocktails).slice(0,18).forEach(c=>{
+      const correct = pickRandom(c.ing);
+      const choices = makeChoices(correct, ingredientPool, 4);
+      qs.push({
+        id:"ci_"+c.name,
+        tag:"cocktails",
+        type:"mcq",
+        q:`Which ingredient is in “${c.name}”?`,
+        choices,
+        answer:correct,
+        explain:`${c.name}: ${c.ing.join(", ")}.`
+      });
+    });
+
+    // 2) Ingredient -> cocktail
+    shuffle(selectedCocktails).slice(0,16).forEach(c=>{
+      const ing = pickRandom(c.ing);
+      const correct = c.name;
+      const choices = makeChoices(correct, cocktailNames, 4);
+      qs.push({
+        id:"ic_"+ing,
+        tag:"cocktails",
+        type:"mcq",
+        q:`“${ing}” appears in which cocktail?`,
+        choices,
+        answer:correct,
+        explain:`It’s listed under ${correct}.`
+      });
+    });
+
+    // 3) “Guest language” mini (quiz style)
+    shuffle(selectedCocktails).slice(0,10).forEach(c=>{
+      const vibe = c.vibe?.[0] || "balanced";
+      const correct = c.name;
+      const choices = makeChoices(correct, cocktailNames, 4);
+      qs.push({
+        id:"gv_"+c.name,
+        tag:"cocktails",
+        type:"mcq",
+        q:`Guest wants something “${vibe}”. Which menu cocktail fits best?`,
+        choices,
+        answer:correct,
+        explain:`${c.name} vibe: ${c.vibe?.join(", ") || "(menu build)"}.`
+      });
+    });
+  }
+
+  // 4) Beer/Cider
+  if(include.beer){
+    shuffle(BEER_CIDER).slice(0,8).forEach(b=>{
+      const correct = b.details;
+      const choices = makeChoices(correct, BEER_CIDER.map(x=>x.details), 4);
+      qs.push({
+        id:"beer_"+b.name,
+        tag:"beer",
+        type:"mcq",
+        q:`${b.name}: which producer/location is listed?`,
+        choices,
+        answer:correct,
+        explain:`Menu: ${b.name} — ${b.details} ${b.note}`
+      });
+    });
+
+    shuffle(BEER_CIDER).slice(0,6).forEach(b=>{
+      const correct = b.note;
+      const choices = makeChoices(correct, BEER_CIDER.map(x=>x.note), 4);
+      qs.push({
+        id:"beer_note_"+b.name,
+        tag:"beer",
+        type:"mcq",
+        q:`${b.name}: what’s the style note?`,
+        choices,
+        answer:correct,
+        explain:`Style note is printed next to the item.`
+      });
+    });
+  }
+
+  // 5) Wine
+  if(include.wine){
+    shuffle(WINES).slice(0,10).forEach(w=>{
+      const correct = w.color;
+      const choices = makeChoices(correct, WINES.map(x=>x.color), 4);
+      qs.push({
+        id:"wine_color_"+w.name,
+        tag:"wine",
+        type:"mcq",
+        q:`“${w.name}” is listed under which wine category?`,
+        choices,
+        answer:correct,
+        explain:`Notes: ${w.notes}.`
+      });
+    });
+
+    shuffle(WINES).slice(0,6).forEach(w=>{
+      const correct = w.notes;
+      const choices = makeChoices(correct, WINES.map(x=>x.notes), 4);
+      qs.push({
+        id:"wine_notes_"+w.name,
+        tag:"wine",
+        type:"mcq",
+        q:`Which tasting line best matches “${w.name}”?`,
+        choices,
+        answer:correct,
+        explain:`Origin: ${w.origin}${w.year?(" • "+w.year):""}.`
+      });
+    });
+  }
+
+  // 6) Food + Allergens
+  if(include.food){
+    shuffle(FOOD).slice(0,10).forEach(f=>{
+      const correct = pickRandom(f.tags);
+      const pool = uniq(FOOD.flatMap(x=>x.tags));
+      const choices = makeChoices(correct, pool, 4);
+      qs.push({
+        id:"food_tag_"+f.name,
+        tag:"food",
+        type:"mcq",
+        q:`Which callout fits “${f.name}”?`,
+        choices,
+        answer:correct,
+        explain:`Callouts: ${f.tags.join(", ")}.`
+      });
+    });
+  }
+
+  if(include.allergens){
+    const allergenSets = [
+      { a:"nuts", hints:["almonds","pistachio","mixed nuts"] },
+      { a:"dairy", hints:["burrata","ricotta","mozzarella","cheddar","parmesan"] },
+      { a:"egg", hints:["aioli","tartar","crème brûlée"] },
+      { a:"shellfish", hints:["oysters"] },
+      { a:"gluten", hints:["sourdough","flatbread","batter"] },
+      { a:"soy", hints:["wings"] },
+      { a:"sesame", hints:["wings"] },
+    ];
+    shuffle(allergenSets).slice(0,8).forEach(item=>{
+      const correct = item.a;
+      const choices = makeChoices(correct, allergenSets.map(x=>x.a), 4);
+      qs.push({
+        id:"allergen_"+item.a,
+        tag:"food",
+        type:"mcq",
+        q:`A guest says “I can’t have this allergen.” Which is most relevant here? (${item.hints.join(", ")})`,
+        choices,
+        answer:correct,
+        explain:`Callout triggers: ${item.hints.join(", ")}.`
+      });
+    });
+  }
+
+  // 7) Terms/Pronunciation
+  if(include.terms){
+    shuffle(TERMS).slice(0,12).forEach(t=>{
+      const correct = t.def;
+      const choices = makeChoices(correct, TERMS.map(x=>x.def), 4);
+      qs.push({
+        id:"term_"+t.term,
+        tag:"terms",
+        type:"mcq",
+        q:`What does “${t.term}” mean?`,
+        choices,
+        answer:correct,
+        explain:`${t.term}: ${t.def}`
+      });
+    });
+
+    if(settings.sections.pronun){
+      // Pronunciation quiz
+      const pr = TERMS.filter(t=>t.term.includes("("));
+      shuffle(pr).slice(0,8).forEach(t=>{
+        const correct = t.term.match(/\((.*?)\)/)?.[1] || "";
+        const pool = shuffle(pr.map(x=>x.term.match(/\((.*?)\)/)?.[1]).filter(Boolean));
+        const choices = makeChoices(correct, pool, 4);
+        qs.push({
+          id:"pronun_"+t.term,
+          tag:"terms",
+          type:"mcq",
+          q:`How do you say: ${t.term.split(" (")[0]} ?`,
+          choices,
+          answer:correct,
+          explain:`Use it casually: “It’s ${t.term.split(" (")[0]} — ${correct}.”`
+        });
+      });
+    }
+  }
+
+  // Hard mode tweak: fewer obvious distractors (randomize pool broader)
+  if(settings.knobs.hardMode && selectedCocktails.length){
+    // Add “which NOT in” questions
+    shuffle(selectedCocktails).slice(0,10).forEach(c=>{
+      const notIn = pickRandom(ALL_INGREDIENTS.filter(x=>!c.ing.includes(x)));
+      const choices = shuffle([notIn, ...shuffle(c.ing).slice(0,3)]);
+      qs.push({
+        id:"notin_"+c.name,
+        tag:"cocktails",
+        type:"mcq",
+        q:`Which ingredient is NOT in “${c.name}”?`,
+        choices,
+        answer:notIn,
+        explain:`${c.name} includes: ${c.ing.join(", ")}.`
+      });
+    });
+  }
+
+  return shuffle(qs);
+}
+
+/* =========================================================
+   SPACED REP (lite): add missed items back into queue
+   ========================================================= */
+let queue = [];
+let missed = [];
+let correct = 0;
+let wrong = 0;
+let idx = 0;
+let locked = false;
+
+function rebuildQueue(){
+  const bank = buildBank();
+  // If bank is huge, cap for sanity but keep variety:
+  const capped = bank.slice(0,90);
+
+  // Build quiz queue of 50. If missed-repeat ON, seed with missed.
+  let q = [];
+  if(settings.knobs.missedRepeat && missed.length){
+    const rep = shuffle(missed).slice(0,20);
+    q.push(...rep);
+  }
+  q.push(...shuffle(capped).filter(x=>!q.some(y=>y.id===x.id)));
+  queue = q.slice(0,50);
+  idx = 0;
+  locked = false;
+}
+
+function updateStatsUI(){
+  const statCorrect = document.getElementById("statCorrect");
+  const statWrong = document.getElementById("statWrong");
+  const statPct = document.getElementById("statPct");
+  statCorrect.textContent = String(correct);
+  statWrong.textContent = String(wrong);
+  const total = Math.max(1, correct+wrong);
+  statPct.textContent = `${Math.round((correct/total)*100)}%`;
+  document.getElementById("scoreLine").textContent = `Score: ${correct} correct`;
+}
+
+function setTopPill(){
+  const pill = document.getElementById("topPill");
+  pill.textContent = `Loaded: ${queue.length} Q • Missed-repeat ${settings.knobs.missedRepeat ? "ON" : "OFF"} • Hard ${settings.knobs.hardMode ? "ON" : "OFF"}`;
+}
+
+function hintForTag(tag){
+  if(tag==="cocktails") return "Think: base spirit → modifiers → acid → bitters/float. Then say the vibe in one sentence.";
+  if(tag==="food") return "Think: allergen + selling words. (“crispy”, “salty”, “bright”, “rich”, “spicy”).";
+  if(tag==="beer") return "Think: producer/location + the note (crisp/hoppy/tart/dry/NA).";
+  if(tag==="wine") return "Think: category + 3-word tasting line (crisp/mineral, juicy/berry, textured/tea-like).";
+  return "Make it table-ready: a clean definition you can say in 5 seconds.";
+}
+
+function renderQuiz(){
+  locked = false;
+  const q = queue[idx];
+  if(!q){
+    // End
+    document.getElementById("question").textContent = "Done. Run it again until you’re cruising at 90%+.";
+    document.getElementById("promptHint").textContent = "";
+    document.getElementById("choices").innerHTML = "";
+    const ex = document.getElementById("explain");
+    ex.style.display = "block";
+    ex.innerHTML = `<b>Final:</b> ${correct} correct, ${wrong} wrong (${document.getElementById("statPct").textContent} accuracy).<br/><br/>
+      Next move: switch to <b>Service Scenarios</b> and force a one-liner out loud.`;
+    document.getElementById("nextBtn").disabled = true;
+    return;
+  }
+
+  document.getElementById("counter").textContent = `Question ${idx+1} / ${queue.length}`;
+  document.getElementById("tag").textContent = q.tag;
+  document.getElementById("typeTag").textContent = q.type.toUpperCase();
+
+  const sayTag = document.getElementById("sayTag");
+  sayTag.style.display = settings.knobs.sayOutLoud ? "inline-block" : "none";
+
+  document.getElementById("progress").style.width = `${Math.round((idx/queue.length)*100)}%`;
+  document.getElementById("question").textContent = q.q;
+  document.getElementById("promptHint").textContent = hintForTag(q.tag);
+
+  const choices = document.getElementById("choices");
+  choices.innerHTML = "";
+  const ex = document.getElementById("explain");
+  ex.style.display = "none";
+  ex.innerHTML = "";
+
+  q.choices.forEach(choice=>{
+    const btn = document.createElement("button");
+    btn.className = "choice";
+    btn.textContent = choice;
+    btn.onclick = () => gradeQuiz(btn, choice);
+    choices.appendChild(btn);
+  });
+
+  document.getElementById("nextBtn").disabled = true;
+}
+
+function disableChoiceButtons(containerId){
+  [...document.querySelectorAll(`#${containerId} button.choice`)].forEach(b=>b.disabled=true);
+}
+
+function showExplain(id, q){
+  const ex = document.getElementById(id);
+  ex.style.display = "block";
+  ex.innerHTML = `<b>Answer:</b> ${q.answer}<br/><br/>${q.explain || ""}${
+    settings.knobs.sayOutLoud ? `<br/><br/><b>Say:</b> “This one is <b>${q.answer}</b> — ${q.explain?.split(".")[0] || "quick table line"}.”` : ""
+  }`;
+}
+
+function markMissed(q){
+  if(!missed.some(x=>x.id===q.id)) missed.push(q);
+}
+
+function clearMissed(q){
+  missed = missed.filter(x=>x.id!==q.id);
+}
+
+function gradeQuiz(btn, choice){
+  if(locked) return;
+  locked = true;
+  const q = queue[idx];
+
+  disableChoiceButtons("choices");
+
+  const isCorrect = (choice === q.answer);
+  if(isCorrect){
+    correct++;
+    btn.classList.add("good");
+    clearMissed(q);
+  }else{
+    wrong++;
+    btn.classList.add("bad");
+    markMissed(q);
+    // highlight correct
+    [...document.querySelectorAll("#choices button.choice")].forEach(b=>{
+      if(b.textContent===q.answer) b.classList.add("good");
+    });
+  }
+  showExplain("explain", q);
+  document.getElementById("nextBtn").disabled = false;
+  document.getElementById("progress").style.width = `${Math.round(((idx+1)/queue.length)*100)}%`;
+  updateStatsUI();
+}
+
+function revealQuiz(){
+  if(locked) return;
+  locked = true;
+  const q = queue[idx];
+  wrong++;
+  markMissed(q);
+
+  [...document.querySelectorAll("#choices button.choice")].forEach(b=>{
+    if(b.textContent===q.answer) b.classList.add("good");
+    b.disabled = true;
+  });
+  showExplain("explain", q);
+  document.getElementById("nextBtn").disabled = false;
+  updateStatsUI();
+}
+
+/* =========================================================
+   SPEED MODE
+   ========================================================= */
+let speedQueue = [];
+let speedActive = false;
+let speedT = 30;
+let speedLeft = 30;
+let speedCorrect = 0;
+let speedAnswered = 0;
+let speedTimer = null;
+let speedIdx = 0;
+
+function buildSpeedQueue(){
+  // Speed uses bank but simpler: MCQ only.
+  const bank = buildBank().filter(q=>q.type==="mcq");
+  speedQueue = shuffle(bank).slice(0,100);
+  speedIdx = 0;
+}
+
+function renderSpeed(){
+  const q = speedQueue[speedIdx];
+  const qEl = document.getElementById("speedQ");
+  const cEl = document.getElementById("speedChoices");
+  if(!q){
+    qEl.textContent = "Speed round complete.";
+    cEl.innerHTML = "";
+    return;
+  }
+  qEl.textContent = q.q;
+  document.getElementById("speedSub").textContent = "No explanations — just reps.";
+  cEl.innerHTML = "";
+  q.choices.forEach(ch=>{
+    const b = document.createElement("button");
+    b.className="choice";
+    b.textContent = ch;
+    b.onclick = ()=> gradeSpeed(ch);
+    cEl.appendChild(b);
+  });
+}
+
+function setSpeedBar(){
+  const pct = Math.round(((speedT - speedLeft)/speedT)*100);
+  document.getElementById("speedBar").style.width = `${pct}%`;
+}
+
+function startSpeed(){
+  speedActive = true;
+  speedCorrect = 0;
+  speedAnswered = 0;
+  speedLeft = speedT;
+  buildSpeedQueue();
+  renderSpeed();
+  setSpeedBar();
+
+  document.getElementById("speedStartBtn").disabled = true;
+  document.getElementById("speedStopBtn").disabled = false;
+
+  speedTimer = setInterval(()=>{
+    speedLeft--;
+    setSpeedBar();
+    document.getElementById("speedStats").textContent = `${speedAnswered} answered • ${speedCorrect} correct • ${speedLeft}s left`;
+    if(speedLeft<=0) stopSpeed();
+  },1000);
+}
+
+function stopSpeed(){
+  if(speedTimer) clearInterval(speedTimer);
+  speedTimer = null;
+  speedActive = false;
+  document.getElementById("speedStartBtn").disabled = false;
+  document.getElementById("speedStopBtn").disabled = true;
+  document.getElementById("speedQ").textContent = `Done. ${speedAnswered} answered • ${speedCorrect} correct (${speedAnswered?Math.round((speedCorrect/speedAnswered)*100):0}% accuracy).`;
+  document.getElementById("speedChoices").innerHTML = "";
+  document.getElementById("speedBar").style.width = "100%";
+}
+
+function gradeSpeed(choice){
+  if(!speedActive) return;
+  const q = speedQueue[speedIdx];
+  speedAnswered++;
+  if(choice===q.answer) speedCorrect++;
+  speedIdx++;
+  renderSpeed();
+  document.getElementById("speedStats").textContent = `${speedAnswered} answered • ${speedCorrect} correct • ${speedLeft}s left`;
+}
+
+/* =========================================================
+   SERVICE SCENARIOS
+   ========================================================= */
+let scenarioCorrect = 0;
+let scenarioWrong = 0;
+let currentScenario = null;
+let scenarioLocked = false;
+
+function buildScenario(){
+  // Use cocktails + NA if available
+  const avail = [];
+  if(settings.sections.house) avail.push(...COCKTAILS_HOUSE);
+  if(settings.sections.classics) avail.push(...COCKTAILS_CLASSICS);
+  if(settings.sections.lowabv) avail.push(...COCKTAILS_CLASSICS.filter(c=>["Chrysanthemum","Bamboo"].includes(c.name)));
+  if(settings.sections.na) avail.push(...MOCKTAILS);
+  if(!avail.length) avail.push(...ALL_COCKTAILS);
+
+  const prefSets = [
+    { want:"something smoky but not sweet", key:["mezcal","scotch","smoky"], avoid:["honey","maple","banana"], hint:"Offer smoke with citrus/bitterness, not syrupy." },
+    { want:"something savory / not fruity", key:["dill","aquavit","tomato","celery","fennel","brine"], avoid:["pineapple","passionfruit"], hint:"Lean briny/herbal." },
+    { want:"something spicy", key:["jalapeño","fresno","tajin","ginger"], avoid:[], hint:"Confirm spice tolerance. Offer a backup less spicy." },
+    { want:"something light and refreshing", key:["lemon","lime","vermouth","sherry","NA"], avoid:["maple","cream"], hint:"Citrus + low ABV + spritz vibes." },
+    { want:"something bitter like a negroni", key:["Campari","Cynar","Suze","amaro"], avoid:["honey"], hint:"Bitter backbone + aromatized wine." },
+    { want:"something sweet but balanced", key:["honey","maple","passionfruit","banana","cassis"], avoid:[], hint:"Sweet + acid. Make it sound intentional." },
+  ];
+
+  const pref = pickRandom(prefSets);
+
+  // Score each cocktail by matching keywords
+  function score(c){
+    const text = c.ing.join(" ").toLowerCase();
+    let s = 0;
+    pref.key.forEach(k=>{ if(text.includes(k.toLowerCase())) s += 3; });
+    pref.avoid.forEach(k=>{ if(text.includes(k.toLowerCase())) s -= 2; });
+    // if guest wants light, low/NA gets bonus
+    if(pref.want.includes("light") && (c.name==="Bamboo" || c.name==="Chrysanthemum" || MOCKTAILS.some(m=>m.name===c.name))) s += 2;
+    return s;
+  }
+  const ranked = shuffle(avail).map(c=>({c, s:score(c)})).sort((a,b)=>b.s-a.s);
+  const primary = ranked[0].c;
+  const backup = ranked[1]?.c || ranked[2]?.c || primary;
+
+  // choices:
+  const distract = shuffle(avail.filter(x=>x.name!==primary.name).map(x=>x.name)).slice(0,3);
+  const choices = shuffle([primary.name, ...distract]);
+
+  currentScenario = { pref, primary, backup, choices };
+
+  document.getElementById("scenarioBox").innerHTML =
+    `<b>Guest says:</b> “I’m looking for ${pref.want}.”<br/>
+     <span class="blueNote">Goal:</span> Recommend 1 drink + 1 backup + 1 sentence why.`;
+
+  const cEl = document.getElementById("scenarioChoices");
+  cEl.innerHTML = "";
+  choices.forEach(ch=>{
+    const b = document.createElement("button");
+    b.className="choice";
+    b.textContent = ch;
+    b.onclick = ()=> gradeScenario(b, ch);
+    cEl.appendChild(b);
+  });
+
+  const ex = document.getElementById("scenarioExplain");
+  ex.style.display="none";
+  ex.innerHTML="";
+  scenarioLocked = false;
+}
+
+function gradeScenario(btn, choice){
+  if(scenarioLocked) return;
+  scenarioLocked = true;
+
+  const {pref, primary, backup} = currentScenario;
+  const isCorrect = choice===primary.name;
+
+  [...document.querySelectorAll("#scenarioChoices button.choice")].forEach(b=>b.disabled=true);
+
+  if(isCorrect){
+    scenarioCorrect++;
+    btn.classList.add("good");
+  }else{
+    scenarioWrong++;
+    btn.classList.add("bad");
+    [...document.querySelectorAll("#scenarioChoices button.choice")].forEach(b=>{
+      if(b.textContent===primary.name) b.classList.add("good");
+    });
+  }
+
+  const ex = document.getElementById("scenarioExplain");
+  ex.style.display="block";
+  ex.innerHTML = `
+    <b>Primary:</b> ${primary.name}<br/>
+    <b>Backup:</b> ${backup.name}<br/><br/>
+    <b>Why:</b> ${pref.hint}<br/>
+    <b>Primary build:</b> ${primary.ing.join(", ")}<br/>
+    <b>Backup build:</b> ${backup.ing.join(", ")}<br/><br/>
+    <b>One-liner:</b> “I’d do <b>${primary.name}</b> — ${primary.vibe?.slice(0,3).join(", ") || "balanced"} with ${primary.ing.includes("mezcal") ? "a touch of smoke" : "a clean finish"}.”<br/>
+    <b>Follow-up:</b> “More spirit-forward, or more refreshing?”`;
+
+  document.getElementById("scenarioScore").textContent = `${scenarioCorrect} correct • ${scenarioWrong} wrong`;
+}
+
+function revealScenario(){
+  if(scenarioLocked) return;
+  scenarioLocked = true;
+  scenarioWrong++;
+
+  [...document.querySelectorAll("#scenarioChoices button.choice")].forEach(b=>{
+    if(b.textContent===currentScenario.primary.name) b.classList.add("good");
+    b.disabled = true;
+  });
+
+  const {pref, primary, backup} = currentScenario;
+  const ex = document.getElementById("scenarioExplain");
+  ex.style.display="block";
+  ex.innerHTML = `
+    <b>Primary:</b> ${primary.name} • <b>Backup:</b> ${backup.name}<br/><br/>
+    <b>Why:</b> ${pref.hint}<br/>
+    <b>Primary build:</b> ${primary.ing.join(", ")}<br/><br/>
+    <b>Table line:</b> “If you want ${pref.want}, <b>${primary.name}</b> nails it — ${primary.vibe?.slice(0,3).join(", ") || "balanced"}.”`;
+  document.getElementById("scenarioScore").textContent = `${scenarioCorrect} correct • ${scenarioWrong} wrong`;
+}
+
+/* =========================================================
+   FLASHCARDS
+   ========================================================= */
+let flashDeck = [];
+let flashIdx = 0;
+let flashOnly = "all"; // all | inx | terms
+
+function buildFlashDeck(){
+  const cards = [];
+
+  // Cocktail ingredient cards
+  ALL_COCKTAILS.forEach(c=>{
+    // front: cocktail, back: ingredients
+    cards.push({
+      front:`${c.name}`,
+      hint:`Say the build in one breath.`,
+      back:`Ingredients: ${c.ing.join(", ")}\nVibe: ${(c.vibe||[]).join(", ")}`
+    });
+  });
+
+  // Ingredient -> used in
+  const ingToCocktails = new Map();
+  ALL_COCKTAILS.forEach(c=>{
+    c.ing.forEach(i=>{
+      const key = i.toLowerCase();
+      if(!ingToCocktails.has(key)) ingToCocktails.set(key, {ing:i, list:[]});
+      ingToCocktails.get(key).list.push(c.name);
+    });
+  });
+  [...ingToCocktails.values()].forEach(x=>{
+    cards.push({
+      front:`${x.ing}`,
+      hint:`Where does it show up?`,
+      back:`Used in: ${x.list.join(", ")}`
+    });
+  });
+
+  // Terms
+  TERMS.forEach(t=>{
+    cards.push({
+      front: t.term.split(" (")[0],
+      hint: t.term.includes("(") ? `Pronunciation: ${t.term.match(/$begin:math:text$\(\.\*\?\)$end:math:text$/)?.[1]}` : "Definition",
+      back: t.def
+    });
+  });
+
+  return shuffle(cards);
+}
+
+function filterFlashDeck(){
+  const all = buildFlashDeck();
+  if(flashOnly==="terms"){
+    flashDeck = all.filter(c=> TERMS.some(t=>t.term.split(" (")[0]===c.front));
+  }else if(flashOnly==="inx"){
+    // ingredient cards are those where front matches an ingredient or cocktail name
+    const ingredientFronts = new Set(ALL_INGREDIENTS.map(x=>x.toLowerCase()));
+    flashDeck = all.filter(c=> ingredientFronts.has(c.front.toLowerCase()));
+  }else{
+    flashDeck = all;
+  }
+  flashIdx = 0;
+  renderFlash(false);
+}
+
+function renderFlash(showBack){
+  const card = flashDeck[flashIdx];
+  if(!card){
+    document.getElementById("flashFront").textContent="No cards.";
+    document.getElementById("flashBack").textContent="";
+    document.getElementById("flashHint").textContent="";
+    document.getElementById("flashCount").textContent="0 / 0";
+    return;
+  }
+  const el = document.getElementById("flashCard");
+  if(showBack) el.classList.add("show"); else el.classList.remove("show");
+
+  document.getElementById("flashFront").textContent = card.front;
+  document.getElementById("flashHint").textContent = card.hint || "";
+  document.getElementById("flashBack").textContent = card.back || "";
+  document.getElementById("flashCount").textContent = `${flashIdx+1} / ${flashDeck.length}`;
+}
+
+/* =========================================================
+   DECK UI
+   ========================================================= */
+const sectionDefs = [
+  {k:"house", label:"House Cocktails"},
+  {k:"classics", label:"Classics"},
+  {k:"lowabv", label:"Low ABV"},
+  {k:"na", label:"NA/Mocktails"},
+  {k:"beer", label:"Beer & Cider"},
+  {k:"wine", label:"Wine"},
+  {k:"food", label:"Food"},
+  {k:"allergens", label:"Allergens"},
+  {k:"terms", label:"Terms"},
+  {k:"pronun", label:"Pronunciations"},
+];
+
+function renderDeckUI(){
+  const chips = document.getElementById("deckChips");
+  chips.innerHTML = "";
+  sectionDefs.forEach(s=>{
+    const c = document.createElement("div");
+    c.className = "chip" + (settings.sections[s.k] ? " on" : "");
+    c.textContent = s.label;
+    c.onclick = ()=>{
+      settings.sections[s.k] = !settings.sections[s.k];
+      saveSettings();
+      renderDeckUI();
+    };
+    chips.appendChild(c);
+  });
+
+  // knobs
+  const knobMissed = document.getElementById("knobMissed");
+  const knobSay = document.getElementById("knobSay");
+  const knobHard = document.getElementById("knobHard");
+  knobMissed.classList.toggle("on", settings.knobs.missedRepeat);
+  knobSay.classList.toggle("on", settings.knobs.sayOutLoud);
+  knobHard.classList.toggle("on", settings.knobs.hardMode);
+}
+
+/* =========================================================
+   NAV / INIT
+   ========================================================= */
+function showTab(name){
+  document.querySelectorAll(".tab").forEach(t=>t.classList.toggle("active", t.dataset.tab===name));
+  ["quiz","speed","scenarios","flash","deck"].forEach(v=>{
+    document.getElementById("view-"+v).style.display = (v===name) ? "block" : "none";
+  });
+}
+
+document.querySelectorAll(".tab").forEach(t=>{
+  t.addEventListener("click", ()=> showTab(t.dataset.tab));
+});
+
+// Quiz controls
+document.getElementById("restartBtn").addEventListener("click", ()=>{
+  correct=0; wrong=0; missed=[]; rebuildQueue(); setTopPill(); updateStatsUI(); renderQuiz();
+});
+document.getElementById("swapModeBtn").addEventListener("click", ()=>{
+  // Fun “swap mix”: toggle hard mode quickly
+  settings.knobs.hardMode = !settings.knobs.hardMode;
+  saveSettings();
+  rebuildQueue();
+  setTopPill();
+  renderDeckUI();
+  renderQuiz();
+});
+document.getElementById("revealBtn").addEventListener("click", revealQuiz);
+document.getElementById("nextBtn").addEventListener("click", ()=>{
+  idx++;
+  renderQuiz();
+});
+
+// Speed controls
+document.getElementById("speedStartBtn").addEventListener("click", startSpeed);
+document.getElementById("speedStopBtn").addEventListener("click", stopSpeed);
+document.getElementById("speed30Btn").addEventListener("click", ()=>{ speedT=30; if(!speedActive) document.getElementById("speedSub").textContent="Timer set to 30s."; });
+document.getElementById("speed60Btn").addEventListener("click", ()=>{ speedT=60; if(!speedActive) document.getElementById("speedSub").textContent="Timer set to 60s."; });
+document.getElementById("speed90Btn").addEventListener("click", ()=>{ speedT=90; if(!speedActive) document.getElementById("speedSub").textContent="Timer set to 90s."; });
+
+// Scenarios
+document.getElementById("scenarioNewBtn").addEventListener("click", buildScenario);
+document.getElementById("scenarioRevealBtn").addEventListener("click", revealScenario);
+
+// Flash
+document.getElementById("flashFlip").addEventListener("click", ()=>{
+  const el = document.getElementById("flashCard");
+  el.classList.toggle("show");
+});
+document.getElementById("flashPrev").addEventListener("click", ()=>{
+  flashIdx = clamp(flashIdx-1,0,flashDeck.length-1);
+  renderFlash(false);
+});
+document.getElementById("flashNext").addEventListener("click", ()=>{
+  flashIdx = clamp(flashIdx+1,0,flashDeck.length-1);
+  renderFlash(false);
+});
+document.getElementById("flashShuffle").addEventListener("click", ()=>{
+  flashDeck = shuffle(flashDeck);
+  flashIdx = 0;
+  renderFlash(false);
+});
+document.getElementById("flashOnlyCocktailIngs").addEventListener("click", ()=>{
+  flashOnly = (flashOnly==="inx") ? "all" : "inx";
+  filterFlashDeck();
+});
+document.getElementById("flashOnlyTerms").addEventListener("click", ()=>{
+  flashOnly = (flashOnly==="terms") ? "all" : "terms";
+  filterFlashDeck();
+});
+document.getElementById("flashCard").addEventListener("click", (e)=>{
+  // tap card to flip, but don't double-trigger buttons
+  if(e.target.tagName.toLowerCase()==="button") return;
+  document.getElementById("flashCard").classList.toggle("show");
+});
+
+// Deck apply/reset
+document.getElementById("knobMissed").addEventListener("click", ()=>{
+  settings.knobs.missedRepeat = !settings.knobs.missedRepeat; saveSettings(); renderDeckUI();
+});
+document.getElementById("knobSay").addEventListener("click", ()=>{
+  settings.knobs.sayOutLoud = !settings.knobs.sayOutLoud; saveSettings(); renderDeckUI();
+});
+document.getElementById("knobHard").addEventListener("click", ()=>{
+  settings.knobs.hardMode = !settings.knobs.hardMode; saveSettings(); renderDeckUI();
+});
+document.getElementById("applyDeck").addEventListener("click", ()=>{
+  rebuildQueue(); setTopPill(); renderQuiz(); showTab("quiz");
+});
+document.getElementById("resetDeck").addEventListener("click", ()=>{
+  settings = structuredClone(DEFAULT_SETTINGS); saveSettings(); renderDeckUI();
+});
+
+// INIT
+renderDeckUI();
+rebuildQueue();
+setTopPill();
+updateStatsUI();
+renderQuiz();
+buildScenario();
+filterFlashDeck();
+
+// Show initial view
+showTab("quiz");
+
+/* =========================================================
+   Helper used above
+   ========================================================= */
+function uniq(arr){ return [...new Set(arr)]; }
+</script>
+</body>
+</html>
